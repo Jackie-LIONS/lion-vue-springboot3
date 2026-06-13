@@ -91,10 +91,10 @@ spring:
 
   # RabbitMQ
   rabbitmq:
-    host: 101.33.241.66
+    host:
     port: 56720
     username: admin
-    password: 701923.csy
+    password:
     virtual-host: /
 
   # 邮件

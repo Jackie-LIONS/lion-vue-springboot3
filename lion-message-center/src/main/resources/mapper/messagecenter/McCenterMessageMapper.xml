@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lion.messagecenter.mapper.McCenterMessageMapper">
+
+    <resultMap id="McCenterMessageResult" type="McCenterMessage">
+        <id property="messageId" column="message_id"/>
+        <result property="moduleType" column="module_type"/>
+        <result property="subModuleType" column="sub_module_type"/>
+        <result property="referenceId" column="reference_id"/>
+        <result property="title" column="title"/>
+        <result property="content" column="content"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="senderName" column="sender_name"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="jumpType" column="jump_type"/>
+        <result property="jumpUrl" column="jump_url"/>
+        <result property="jumpParam" column="jump_param"/>
+        <result property="sendTime" column="send_time"/>
+        <result property="readFlag" column="read_flag"/>
+        <result property="deleteFlag" column="delete_flag"/>
+        <result property="readTime" column="read_time"/>
+        <result property="remark" column="remark"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectCenterMessageVo">
+        select message_id, module_type, sub_module_type, reference_id, title, content, sender_id, sender_name,
+               receiver_id, jump_type, jump_url, jump_param, send_time, read_flag, delete_flag, read_time, remark, update_time
+        from mc_center_message
+    </sql>
+
+    <select id="selectMessageList" resultMap="McCenterMessageResult">
+        <include refid="selectCenterMessageVo"/>
+        <where>
+            receiver_id = #{receiverId}
+            and delete_flag = 'N'
+            <if test="message != null and message.moduleType != null and message.moduleType != ''">
+                and module_type = #{message.moduleType}
+            </if>
+            <if test="message != null and message.readFlag != null and message.readFlag != ''">
+                and read_flag = #{message.readFlag}
+            </if>
+            <if test="message != null and message.title != null and message.title != ''">
+                and title like concat('%', #{message.title}, '%')
+            </if>
+        </where>
+        order by send_time desc, message_id desc
+    </select>
+
+    <select id="selectMessageById" resultMap="McCenterMessageResult">
+        <include refid="selectCenterMessageVo"/>
+        where message_id = #{messageId}
+          and receiver_id = #{receiverId}
+          and delete_flag = 'N'
+    </select>
+
+    <select id="selectTopMessageList" resultMap="McCenterMessageResult">
+        <include refid="selectCenterMessageVo"/>
+        where receiver_id = #{receiverId}
+          and delete_flag = 'N'
+        order by send_time desc, message_id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectUnreadCountByModule" resultType="java.util.Map">
+        select module_type as moduleType, count(1) as count
+        from mc_center_message
+        where receiver_id = #{receiverId}
+          and delete_flag = 'N'
+          and read_flag = 'N'
+        group by module_type
+    </select>
+
+    <insert id="insertMessageBatch">
+        insert into mc_center_message
+        (module_type, sub_module_type, reference_id, title, content, sender_id, sender_name, receiver_id,
+         jump_type, jump_url, jump_param, send_time, read_flag, delete_flag, read_time, update_time, remark)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.moduleType}, #{item.subModuleType}, #{item.referenceId}, #{item.title}, #{item.content},
+             #{item.senderId}, #{item.senderName}, #{item.receiverId}, #{item.jumpType}, #{item.jumpUrl},
+             #{item.jumpParam}, #{item.sendTime}, #{item.readFlag}, #{item.deleteFlag}, #{item.readTime},
+             #{item.updateTime}, #{item.remark})
+        </foreach>
+    </insert>
+
+    <update id="updateMessageReadFlag">
+        update mc_center_message
+        set read_flag = 'Y',
+            read_time = sysdate(),
+            update_time = sysdate()
+        where message_id = #{messageId}
+          and receiver_id = #{receiverId}
+          and delete_flag = 'N'
+          and read_flag = 'N'
+    </update>
+
+    <update id="updateAllMessageReadFlag">
+        update mc_center_message
+        set read_flag = 'Y',
+            read_time = sysdate(),
+            update_time = sysdate()
+        where receiver_id = #{receiverId}
+          and delete_flag = 'N'
+          and read_flag = 'N'
+        <if test="moduleType != null and moduleType != ''">
+            and module_type = #{moduleType}
+        </if>
+    </update>
+
+    <update id="updateMessageDeleteFlag">
+        update mc_center_message
+        set delete_flag = 'Y',
+            update_time = sysdate()
+        where message_id = #{messageId}
+          and receiver_id = #{receiverId}
+          and delete_flag = 'N'
+    </update>
+
+    <update id="deleteMessageByIds">
+        update mc_center_message
+        set delete_flag = 'Y',
+            update_time = sysdate()
+        where receiver_id = #{receiverId}
+          and message_id in
+        <foreach collection="messageIds" item="messageId" open="(" separator="," close=")">
+            #{messageId}
+        </foreach>
+    </update>
+</mapper>
